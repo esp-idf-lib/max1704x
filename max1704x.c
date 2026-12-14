@@ -263,40 +263,45 @@ esp_err_t max1704x_get_config(max1704x_t *dev)
 esp_err_t max1704x_set_config(max1704x_t *dev, max1704x_config_t *config)
 {
     CHECK_ARG(dev && config);
+    // ATHD is 5 bits: 1% (0x1F) to 32% (0x00)
+    CHECK_ARG(config->empty_alert_thresh >= 1 && config->empty_alert_thresh <= 32);
 
     uint8_t data[2];
 
+    I2C_DEV_TAKE_MUTEX(&dev->i2c_dev);
     if (config->rcomp)
     {
         data[0] = config->rcomp;
-        dev->config.rcomp = config->rcomp;
+    }
+    else
+    {
+        // CONFIG is written as a 16-bit word: keep the current RCOMP
+        I2C_DEV_CHECK(&dev->i2c_dev, i2c_dev_read_reg(&dev->i2c_dev, MAX1704X_REGISTER_CONFIG, data, 2));
     }
 
     data[1] = 0;
-    dev->config.sleep_mode = config->sleep_mode;
     if (config->sleep_mode)
     {
         data[1] |= MAX1704X_CONFIG_SLEEP_BIT;
     }
-
-    dev->config.soc_change_alert = config->soc_change_alert;
     if (config->soc_change_alert)
     {
         data[1] |= MAX1704X_CONFIG_ALSC_BIT;
     }
-
-    dev->config.alert_status = config->alert_status;
     if (config->alert_status)
     {
         data[1] |= MAX1704X_CONFIG_ALRT_BIT;
     }
+    data[1] |= ((32 - config->empty_alert_thresh) << MAX1704X_CONFIG_ATHD_SHIFT) & MAX1704X_CONFIG_ATHD_MASK;
 
-    dev->config.empty_alert_thresh = 32 - config->empty_alert_thresh;
-    data[1] |= (32 - config->empty_alert_thresh) << MAX1704X_CONFIG_ATHD_SHIFT;
-
-    I2C_DEV_TAKE_MUTEX(&dev->i2c_dev);
     I2C_DEV_CHECK(&dev->i2c_dev, i2c_dev_write_reg(&dev->i2c_dev, MAX1704X_REGISTER_CONFIG, data, 2));
     I2C_DEV_GIVE_MUTEX(&dev->i2c_dev);
+
+    dev->config.rcomp = data[0];
+    dev->config.sleep_mode = config->sleep_mode;
+    dev->config.soc_change_alert = config->soc_change_alert;
+    dev->config.alert_status = config->alert_status;
+    dev->config.empty_alert_thresh = config->empty_alert_thresh;
 
     return ESP_OK;
 }

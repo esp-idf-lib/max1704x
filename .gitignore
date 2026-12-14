@@ -10,3 +10,4 @@ docs/**/*.log
 *.orig
 build/
 .vscode/
+test/host/test_max1704x

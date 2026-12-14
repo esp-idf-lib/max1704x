@@ -15,5 +15,6 @@ discussion: https://github.com/esp-idf-lib/core/discussions
 files:
   exclude:
     - docs/**/*
+    - test/**/*
 maintainers:
   - Joshua Butler (@shuki25) <josh.butler929@gmail.com>
