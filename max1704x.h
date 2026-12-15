@@ -79,11 +79,11 @@ typedef struct
  */
 typedef struct
 {
-    uint8_t rcomp;                  //!< RCOMP register value - default 0x97
+    uint8_t rcomp;                  //!< RCOMP register value - default 0x97, 0 keeps the current value
     bool sleep_mode;                //!< Sleep mode - set to true to enter sleep mode
     bool soc_change_alert;          //!< SOC change alert - enable/disable SOC change alert
     bool alert_status;              //!< Alert status - read to check if alert has been triggered
-    uint8_t empty_alert_thresh;     //!< Empty alert threshold - default 0x1C (4%, 32 - ATHD)
+    uint8_t empty_alert_thresh;     //!< Empty alert threshold in percent, 1 to 32 - default 4 (ATHD = 32 - threshold)
     uint8_t active_threshold;       //!< Exits hibernation when IOCV-CELLI above this threshold
     uint8_t hibernate_threshold;    //!< Enters Hibernation when CRATE falls below this threshold
 } max1704x_config_t;
@@ -173,9 +173,12 @@ esp_err_t max1704x_get_config(max1704x_t *dev);
 /**
  * @brief Set the configuration register
  *
+ * If `config->rcomp` is 0, the RCOMP value in the IC is kept.
+ *
  * @param dev Device descriptor
  * @param config Configuration register
- * @return `ESP_OK` on success
+ * @return `ESP_OK` on success, `ESP_ERR_INVALID_ARG` if
+ *         `config->empty_alert_thresh` is not 1 to 32
  */
 esp_err_t max1704x_set_config(max1704x_t *dev, max1704x_config_t *config);
 
